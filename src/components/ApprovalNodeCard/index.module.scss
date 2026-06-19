@@ -1,0 +1,158 @@
+@use '@/styles/variables.scss' as *;
+
+.card {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-md;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: $spacing-md;
+}
+
+.businessNo {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  margin-bottom: $spacing-xs;
+}
+
+.businessType {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.address {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  margin-top: $spacing-sm;
+  line-height: $line-height-tight;
+  @include text-ellipsis-multi(1);
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-xs 0;
+}
+
+.infoLabel {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.infoValue {
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+}
+
+.nodeSection {
+  margin-top: $spacing-md;
+  padding-top: $spacing-md;
+  border-top: 1rpx solid $color-divider;
+}
+
+.nodeTitle {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  margin-bottom: $spacing-md;
+}
+
+.nodeTimeline {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.nodeItem {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.nodeDot {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: $radius-round;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  z-index: 2;
+  transition: all $transition-base;
+}
+
+.current {
+  background-color: $color-primary;
+  color: $color-text-white;
+  box-shadow: 0 0 0 8rpx rgba($color-primary, 0.15);
+}
+
+.completed {
+  background-color: $color-success;
+  color: $color-text-white;
+}
+
+.pending {
+  background-color: $color-bg-hover;
+  color: $color-text-tertiary;
+}
+
+.rejected {
+  background-color: $color-error;
+  color: $color-text-white;
+}
+
+.returned {
+  background-color: $color-warning;
+  color: $color-text-white;
+}
+
+.nodeName {
+  margin-top: $spacing-sm;
+  font-size: $font-size-xs;
+  color: $color-text-secondary;
+  text-align: center;
+}
+
+.nodeCurrentName {
+  color: $color-primary;
+  font-weight: $font-weight-semibold;
+}
+
+.nodeLine {
+  position: absolute;
+  top: 24rpx;
+  left: calc(50% + 24rpx);
+  right: calc(-50% + 24rpx);
+  height: 4rpx;
+  background-color: $color-border;
+  z-index: 1;
+}
+
+.nodeLineCompleted {
+  background-color: $color-success;
+}
+
+.footer {
+  margin-top: $spacing-md;
+  padding-top: $spacing-md;
+  border-top: 1rpx solid $color-divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.timeInfo {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}

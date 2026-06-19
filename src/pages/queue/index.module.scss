@@ -1,0 +1,292 @@
+@use '@/styles/variables.scss' as *;
+
+.page {
+  min-height: 100vh;
+  background-color: $color-bg-page;
+  padding-bottom: 120rpx;
+}
+
+.tabs {
+  display: flex;
+  background-color: $color-bg-card;
+  padding: $spacing-sm $spacing-md;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: $shadow-float;
+}
+
+.tabItem {
+  flex: 1;
+  padding: $spacing-md;
+  text-align: center;
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  font-weight: $font-weight-medium;
+  border-radius: $radius-md;
+  transition: all $transition-base;
+  position: relative;
+}
+
+.tabItemActive {
+  color: $color-primary;
+  font-weight: $font-weight-semibold;
+  background-color: $color-bg-primary;
+}
+
+.tabBadge {
+  position: absolute;
+  top: 8rpx;
+  right: 24rpx;
+  min-width: 36rpx;
+  height: 36rpx;
+  line-height: 36rpx;
+  padding: 0 10rpx;
+  border-radius: $radius-round;
+  background-color: $color-error;
+  color: $color-text-white;
+  font-size: $font-size-xs;
+  text-align: center;
+}
+
+.content {
+  padding: $spacing-md $spacing-lg;
+}
+
+.statsCards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+}
+
+.statCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.statCardVip {
+  background: linear-gradient(135deg, #FFF8E7 0%, #FFFFFF 100%);
+  border: 1rpx solid rgba($color-vip, 0.3);
+}
+
+.statCardUrgent {
+  background: linear-gradient(135deg, #FFEDED 0%, #FFFFFF 100%);
+  border: 1rpx solid rgba($color-error, 0.3);
+}
+
+.statCardAppointment {
+  background: linear-gradient(135deg, #EDF4FF 0%, #FFFFFF 100%);
+  border: 1rpx solid rgba($color-primary, 0.3);
+}
+
+.statCardNormal {
+  background: linear-gradient(135deg, #F0F0F0 0%, #FFFFFF 100%);
+  border: 1rpx solid rgba($color-text-tertiary, 0.2);
+}
+
+.statLabel {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-xs;
+}
+
+.statValue {
+  font-size: $font-size-xxl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+}
+
+.statValueVip {
+  color: $color-vip;
+}
+
+.statValueUrgent {
+  color: $color-error;
+}
+
+.statValueAppointment {
+  color: $color-primary;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-md;
+  padding: 0 $spacing-xs;
+}
+
+.sectionTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.sectionCount {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.vipHeader {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md $spacing-lg;
+  background: linear-gradient(135deg, $color-vip 0%, $color-vip-light 100%);
+  color: $color-text-white;
+  border-radius: $radius-lg $radius-lg 0 0;
+  margin: 0 $spacing-md;
+}
+
+.vipHeaderTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+}
+
+.vipList {
+  margin: 0 $spacing-md;
+  background-color: $color-bg-card;
+  border-radius: 0 0 $radius-lg $radius-lg;
+  padding: $spacing-md;
+  box-shadow: $shadow-card;
+}
+
+.vipItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-md;
+  background-color: $color-bg-vip;
+  border-radius: $radius-md;
+  margin-bottom: $spacing-sm;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+  }
+}
+
+.vipItem:last-child {
+  margin-bottom: 0;
+}
+
+.vipItemLeft {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.vipItemNumber {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-vip;
+}
+
+.vipItemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.vipItemName {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+}
+
+.vipItemBusiness {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.vipItemRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: $spacing-xs;
+}
+
+.vipItemTime {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.vipItemAction {
+  @include button-reset;
+  padding: $spacing-xs $spacing-md;
+  height: auto;
+  background-color: $color-vip;
+  color: $color-text-white;
+  font-size: $font-size-xs;
+  border-radius: $radius-button;
+
+  &:active {
+    opacity: 0.9;
+  }
+}
+
+.urgentList {
+  margin-top: $spacing-lg;
+}
+
+.urgentHeader {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md $spacing-lg;
+  background: linear-gradient(135deg, $color-error 0%, lighten($color-error, 10%) 100%);
+  color: $color-text-white;
+  border-radius: $radius-lg $radius-lg 0 0;
+  margin: 0 $spacing-md;
+}
+
+.urgentListContent {
+  margin: 0 $spacing-md;
+  background-color: $color-bg-card;
+  border-radius: 0 0 $radius-lg $radius-lg;
+  padding: $spacing-md;
+  box-shadow: $shadow-card;
+}
+
+.urgentItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-md;
+  background-color: $color-bg-error;
+  border-radius: $radius-md;
+  margin-bottom: $spacing-sm;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+  }
+}
+
+.urgentItem:last-child {
+  margin-bottom: 0;
+}
+
+.urgentItemNumber {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-error;
+}
+
+.emptyState {
+  padding: $spacing-xl;
+  text-align: center;
+}
+
+.emptyIcon {
+  font-size: 80rpx;
+  margin-bottom: $spacing-md;
+}
+
+.emptyText {
+  font-size: $font-size-md;
+  color: $color-text-tertiary;
+}

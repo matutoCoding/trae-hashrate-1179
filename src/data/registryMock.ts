@@ -1,0 +1,103 @@
+import { CertificateRecord } from '@/types/registry';
+
+export const mockCertificateList: CertificateRecord[] = [
+  {
+    id: 'c1',
+    certificateNo: '京(2026)朝不动产权第0012345号',
+    businessNo: 'BD202606200006',
+    businessType: '转移登记',
+    propertyAddress: '成都市锦江区春熙路东段1号阳光百货25楼2508室',
+    ownerName: '周某',
+    status: 'ready',
+    statusName: '待领取',
+    issueDate: '2026-06-17',
+    readyDate: '2026-06-18'
+  },
+  {
+    id: 'c2',
+    certificateNo: '京(2026)朝不动产权第0012346号',
+    businessNo: 'BD202606100012',
+    businessType: '首次登记',
+    propertyAddress: '广州市天河区珠江新城华夏路10号富力中心2801室',
+    ownerName: '王某',
+    status: 'received',
+    statusName: '已领取',
+    issueDate: '2026-06-10',
+    readyDate: '2026-06-11',
+    receiveDate: '2026-06-12',
+    receiveType: 'self',
+    receiveTypeName: '本人领取',
+    receiverName: '王某',
+    receiverIdCard: '440101199208089012'
+  },
+  {
+    id: 'c3',
+    certificateNo: '京(2026)朝不动产权第0012347号',
+    businessNo: 'BD202606080008',
+    businessType: '抵押登记',
+    propertyAddress: '上海市浦东新区陆家嘴环路1000号恒隆大厦3501室',
+    ownerName: '李某',
+    status: 'mailed',
+    statusName: '已邮寄',
+    issueDate: '2026-06-08',
+    readyDate: '2026-06-09',
+    receiveDate: '2026-06-09',
+    receiveType: 'mail',
+    receiveTypeName: '邮寄送达',
+    receiverName: '李某',
+    receiverIdCard: '310101198505055678',
+    courierNo: 'SF1234567890123'
+  },
+  {
+    id: 'c4',
+    certificateNo: '京(2026)朝不动产权第0012348号',
+    businessNo: 'BD202606180003',
+    businessType: '首次登记',
+    propertyAddress: '杭州市西湖区文三路478号华星时代广场C座901室',
+    ownerName: '吴某',
+    status: 'pending',
+    statusName: '制作中',
+    issueDate: '2026-06-18'
+  },
+  {
+    id: 'c5',
+    certificateNo: '京(2026)朝不动产权第0012349号',
+    businessNo: 'BD202606150005',
+    businessType: '变更登记',
+    propertyAddress: '深圳市南山区科技园南区高新南一道8号创维大厦1205室',
+    ownerName: '郑某',
+    status: 'ready',
+    statusName: '待领取',
+    issueDate: '2026-06-16',
+    readyDate: '2026-06-17'
+  },
+  {
+    id: 'c6',
+    certificateNo: '京(2026)朝不动产权第0012350号',
+    businessNo: 'BD202606050002',
+    businessType: '转移登记',
+    propertyAddress: '北京市朝阳区建国路88号SOHO现代城A座1801室',
+    ownerName: '赵某',
+    status: 'received',
+    statusName: '已领取',
+    issueDate: '2026-06-05',
+    readyDate: '2026-06-06',
+    receiveDate: '2026-06-07',
+    receiveType: 'agent',
+    receiveTypeName: '委托领取',
+    receiverName: '钱某',
+    receiverIdCard: '110101198802022345',
+    remark: '已提交委托书'
+  },
+  {
+    id: 'c7',
+    certificateNo: '京(2026)朝不动产权第0012351号',
+    businessNo: 'BD202606200003',
+    businessType: '首次登记',
+    propertyAddress: '广州市天河区珠江新城华夏路10号富力中心2801室',
+    ownerName: '王某',
+    status: 'pending',
+    statusName: '制作中',
+    issueDate: '2026-06-20'
+  }
+];

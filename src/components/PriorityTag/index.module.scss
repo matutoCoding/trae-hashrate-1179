@@ -1,0 +1,32 @@
+@use '@/styles/variables.scss' as *;
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6rpx 20rpx;
+  border-radius: $radius-sm;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  white-space: nowrap;
+}
+
+.high {
+  background: linear-gradient(135deg, $color-priority-high 0%, lighten($color-priority-high, 10%) 100%);
+  color: $color-text-white;
+}
+
+.medium {
+  background: linear-gradient(135deg, $color-priority-medium 0%, lighten($color-priority-medium, 10%) 100%);
+  color: $color-text-white;
+}
+
+.low {
+  background-color: rgba(140, 140, 140, 0.15);
+  color: $color-text-secondary;
+}
+
+.vip {
+  background: linear-gradient(135deg, $color-vip 0%, $color-vip-light 100%);
+  color: $color-text-white;
+}
