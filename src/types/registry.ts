@@ -18,6 +18,11 @@ export interface CertificateRecord {
   receiveTypeName?: string;
   receiverName?: string;
   receiverIdCard?: string;
+  receiverPhone?: string;
+  receiverAddress?: string;
+  agentName?: string;
+  agentIdCard?: string;
+  courierCompany?: string;
   courierNo?: string;
   remark?: string;
 }
@@ -27,6 +32,10 @@ export interface ReceiveForm {
   receiverName: string;
   receiverIdCard: string;
   receiverPhone: string;
-  courierAddress?: string;
+  agentName?: string;
+  agentIdCard?: string;
+  courierCompany?: string;
+  courierNo?: string;
+  receiverAddress?: string;
   remark?: string;
 }

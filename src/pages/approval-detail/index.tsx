@@ -2,16 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Button, Input, ScrollView } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
-import { approvalService } from '@/services/approvalService';
+import { useApprovalStore } from '@/hooks/useApprovalStore';
 import { BusinessItem } from '@/types/approval';
 import StatusBadge from '@/components/StatusBadge';
 import styles from './index.module.scss';
 
 const ApprovalDetailPage: React.FC = () => {
   const router = useRouter();
+  const { getBusinessById, approveBusiness, returnBusiness, rejectBusiness, refreshAll } = useApprovalStore();
   const [business, setBusiness] = useState<BusinessItem | null>(null);
   const [showAction, setShowAction] = useState<string | null>(null);
   const [comment, setComment] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const id = router.params.id;
@@ -22,52 +24,98 @@ const ApprovalDetailPage: React.FC = () => {
 
   const loadBusiness = async (id: string) => {
     try {
-      const data = await approvalService.getBusinessById(id);
+      const data = await getBusinessById(id);
       setBusiness(data || null);
     } catch (error) {
       console.error('[ApprovalDetail] 加载业务详情失败', error);
     }
   };
 
-  const handleAction = async (action: string) => {
+  const handleApprove = async () => {
     if (!business) return;
+    Taro.showModal({
+      title: '确认通过',
+      content: '确认通过该审批？',
+      success: async (res) => {
+        if (res.confirm) {
+          setLoading(true);
+          try {
+            const result = await approveBusiness(business.id, comment || '同意');
+            if (result) {
+              setBusiness(result);
+              Taro.showToast({ title: '审批通过', icon: 'success' });
+              setTimeout(() => Taro.navigateBack(), 1000);
+            }
+          } catch (error) {
+            console.error('[ApprovalDetail] 审批通过失败', error);
+            Taro.showToast({ title: '操作失败', icon: 'none' });
+          } finally {
+            setLoading(false);
+          }
+        }
+      }
+    });
+  };
 
+  const handleReturn = async () => {
+    if (!business) return;
+    if (!comment.trim()) {
+      Taro.showToast({ title: '请填写退回原因', icon: 'none' });
+      return;
+    }
+    setLoading(true);
+    try {
+      const result = await returnBusiness(business.id, comment);
+      if (result) {
+        setBusiness(result);
+        Taro.showToast({ title: '已退回补正', icon: 'success' });
+        setTimeout(() => Taro.navigateBack(), 1000);
+      }
+    } catch (error) {
+      console.error('[ApprovalDetail] 退回补正失败', error);
+      Taro.showToast({ title: '操作失败', icon: 'none' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!business) return;
+    if (!comment.trim()) {
+      Taro.showToast({ title: '请填写驳回原因', icon: 'none' });
+      return;
+    }
+    Taro.showModal({
+      title: '确认驳回',
+      content: '确认驳回该申请？此操作不可逆',
+      success: async (res) => {
+        if (res.confirm) {
+          setLoading(true);
+          try {
+            const result = await rejectBusiness(business.id, comment);
+            if (result) {
+              setBusiness(result);
+              Taro.showToast({ title: '已驳回', icon: 'success' });
+              setTimeout(() => Taro.navigateBack(), 1000);
+            }
+          } catch (error) {
+            console.error('[ApprovalDetail] 驳回失败', error);
+            Taro.showToast({ title: '操作失败', icon: 'none' });
+          } finally {
+            setLoading(false);
+          }
+        }
+      }
+    });
+  };
+
+  const handleAction = async (action: string) => {
     if (action === 'approve') {
-      Taro.showModal({
-        title: '确认通过',
-        content: '确认通过该审批？',
-        success: async (res) => {
-          if (res.confirm) {
-            await approvalService.approveBusiness(business.id, comment || '同意');
-            Taro.showToast({ title: '审批通过', icon: 'success' });
-            setTimeout(() => Taro.navigateBack(), 1000);
-          }
-        }
-      });
+      handleApprove();
     } else if (action === 'return') {
-      if (!comment.trim()) {
-        Taro.showToast({ title: '请填写退回原因', icon: 'none' });
-        return;
-      }
-      await approvalService.returnBusiness(business.id, comment);
-      Taro.showToast({ title: '已退回补正', icon: 'success' });
-      setTimeout(() => Taro.navigateBack(), 1000);
+      handleReturn();
     } else if (action === 'reject') {
-      if (!comment.trim()) {
-        Taro.showToast({ title: '请填写驳回原因', icon: 'none' });
-        return;
-      }
-      Taro.showModal({
-        title: '确认驳回',
-        content: '确认驳回该申请？此操作不可逆',
-        success: async (res) => {
-          if (res.confirm) {
-            await approvalService.rejectBusiness(business.id, comment);
-            Taro.showToast({ title: '已驳回', icon: 'success' });
-            setTimeout(() => Taro.navigateBack(), 1000);
-          }
-        }
-      });
+      handleReject();
     }
   };
 
@@ -206,7 +254,11 @@ const ApprovalDetailPage: React.FC = () => {
         <View className={styles.actionBar}>
           {showAction ? (
             <>
-              <Button className={classnames(styles.btn, styles.btnSecondary)} onClick={() => setShowAction(null)}>
+              <Button
+                className={classnames(styles.btn, styles.btnSecondary)}
+                onClick={() => { setShowAction(null); setComment(''); }}
+                disabled={loading}
+              >
                 取消
               </Button>
               <Button
@@ -216,6 +268,7 @@ const ApprovalDetailPage: React.FC = () => {
                   showAction === 'return' && styles.btnWarning,
                   showAction === 'reject' && styles.btnDanger
                 )}
+                loading={loading}
                 onClick={() => handleAction(showAction)}
               >
                 确认提交

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
-import { queueService } from '@/services/queueService';
+import { useQueueStore } from '@/hooks/useQueueStore';
 import { QueueTicket } from '@/types/queue';
 import QueueCard from '@/components/QueueCard';
 import StatusBadge from '@/components/StatusBadge';
@@ -18,45 +18,27 @@ const tabs = [
 ];
 
 const QueuePage: React.FC = () => {
+  const {
+    vipTickets,
+    urgentTickets,
+    appointmentTickets,
+    normalTickets,
+    waitingTickets,
+    loading,
+    refreshAll,
+    callTicketNow,
+    insertToFront
+  } = useQueueStore();
+
   const [activeTab, setActiveTab] = useState('all');
-  const [vipTickets, setVipTickets] = useState<QueueTicket[]>([]);
-  const [urgentTickets, setUrgentTickets] = useState<QueueTicket[]>([]);
-  const [appointmentTickets, setAppointmentTickets] = useState<QueueTicket[]>([]);
-  const [normalTickets, setNormalTickets] = useState<QueueTicket[]>([]);
-  const [allTickets, setAllTickets] = useState<QueueTicket[]>([]);
+
+  useDidShow(() => {
+    refreshAll();
+  });
 
   useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      const [vip, urgent, appointment, normal] = await Promise.all([
-        queueService.getHighPriorityTickets(),
-        queueService.getHighPriorityTickets(),
-        queueService.getAppointmentTickets(),
-        queueService.getNormalTickets()
-      ]);
-
-      const vipList = vip.filter(t => t.type === 'vip');
-      const urgentList = urgent.filter(t => t.type === 'urgent');
-      setVipTickets(vipList);
-      setUrgentTickets(urgentList);
-      setAppointmentTickets(appointment);
-      setNormalTickets(normal);
-
-      const sortedAll = [...vipList, ...urgentList, ...appointment, ...normal].sort((a, b) => {
-        const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 };
-        if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
-          return priorityOrder[a.priority] - priorityOrder[b.priority];
-        }
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      });
-      setAllTickets(sortedAll);
-    } catch (error) {
-      console.error('[QueuePage] 加载队列数据失败', error);
-    }
-  };
+    refreshAll();
+  }, [refreshAll]);
 
   const handleCallNow = async (ticket: QueueTicket) => {
     Taro.showModal({
@@ -64,8 +46,17 @@ const QueuePage: React.FC = () => {
       content: `是否立即叫号 ${ticket.number}？`,
       success: async (res) => {
         if (res.confirm) {
-          Taro.showToast({ title: '叫号成功', icon: 'success' });
-          loadData();
+          try {
+            const result = await callTicketNow(ticket.id);
+            if (result) {
+              Taro.showToast({ title: `叫号成功: ${result.number}`, icon: 'success' });
+            } else {
+              Taro.showToast({ title: '叫号失败', icon: 'none' });
+            }
+          } catch (error) {
+            console.error('[QueuePage] 立即叫号失败', error);
+            Taro.showToast({ title: '叫号失败', icon: 'none' });
+          }
         }
       }
     });
@@ -78,11 +69,15 @@ const QueuePage: React.FC = () => {
       success: async (res) => {
         if (res.confirm) {
           try {
-            await queueService.insertVIPTicket(ticket, 0);
-            Taro.showToast({ title: '插队成功', icon: 'success' });
-            loadData();
+            const success = await insertToFront(ticket.id);
+            if (success) {
+              Taro.showToast({ title: '插队成功', icon: 'success' });
+            } else {
+              Taro.showToast({ title: '插队失败', icon: 'none' });
+            }
           } catch (error) {
             console.error('[QueuePage] VIP插队失败', error);
+            Taro.showToast({ title: '插队失败', icon: 'none' });
           }
         }
       }
@@ -95,7 +90,7 @@ const QueuePage: React.FC = () => {
       case 'urgent': return urgentTickets;
       case 'appointment': return appointmentTickets;
       case 'normal': return normalTickets;
-      default: return allTickets;
+      default: return waitingTickets;
     }
   };
 
@@ -105,7 +100,7 @@ const QueuePage: React.FC = () => {
       case 'urgent': return urgentTickets.length;
       case 'appointment': return appointmentTickets.length;
       case 'normal': return normalTickets.length;
-      default: return allTickets.length;
+      default: return waitingTickets.length;
     }
   };
 
@@ -172,6 +167,7 @@ const QueuePage: React.FC = () => {
                           <Text className={styles.vipItemTime}>等待 {ticket.estimatedWaitTime}分钟</Text>
                           <Button
                             className={styles.vipItemAction}
+                            loading={loading}
                             onClick={() => handleInsertFront(ticket)}
                           >
                             插队优先
@@ -207,6 +203,7 @@ const QueuePage: React.FC = () => {
                           <Button
                             className={styles.vipItemAction}
                             style={{ backgroundColor: '#F53F3F' }}
+                            loading={loading}
                             onClick={() => handleCallNow(ticket)}
                           >
                             立即叫号

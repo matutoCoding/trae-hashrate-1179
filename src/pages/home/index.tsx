@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
 import { useQueueStore } from '@/hooks/useQueueStore';
 import StatusBadge from '@/components/StatusBadge';
@@ -23,10 +23,7 @@ const HomePage: React.FC = () => {
     processingTickets,
     stats,
     myTicket,
-    fetchWindows,
-    fetchProcessingTickets,
-    fetchStats,
-    fetchMyTicket,
+    refreshAll,
     takeTicket
   } = useQueueStore();
 
@@ -35,12 +32,13 @@ const HomePage: React.FC = () => {
   const [selectedTicketType, setSelectedTicketType] = useState<TicketType>('normal');
   const [loading, setLoading] = useState(false);
 
+  useDidShow(() => {
+    refreshAll();
+  });
+
   useEffect(() => {
-    fetchWindows();
-    fetchProcessingTickets();
-    fetchStats();
-    fetchMyTicket();
-  }, [fetchWindows, fetchProcessingTickets, fetchStats, fetchMyTicket]);
+    refreshAll();
+  }, [refreshAll]);
 
   const handleTakeTicket = async () => {
     if (!selectedBusiness) {

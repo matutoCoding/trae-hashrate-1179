@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, Button, ScrollView, Input } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
-import { approvalService } from '@/services/approvalService';
+import { useApprovalStore } from '@/hooks/useApprovalStore';
 import { BusinessItem, ApprovalNode, ApprovalStatus } from '@/types/approval';
 import ApprovalNodeCard from '@/components/ApprovalNodeCard';
 import StatusBadge from '@/components/StatusBadge';
@@ -23,67 +23,62 @@ const nodeFilters = [
 ];
 
 const ApprovalPage: React.FC = () => {
+  const { allBusiness, pendingBusiness, completedBusiness, loading, refreshAll } = useApprovalStore();
   const [activeTab, setActiveTab] = useState('pending');
   const [activeNode, setActiveNode] = useState('all');
-  const [businessList, setBusinessList] = useState<BusinessItem[]>([]);
-  const [selectedBusiness, setSelectedBusiness] = useState<BusinessItem | null>(null);
-  const [showActionModal, setShowActionModal] = useState(false);
-  const [comment, setComment] = useState('');
+
+  useDidShow(() => {
+    refreshAll();
+  });
 
   useEffect(() => {
-    loadData();
-  }, [activeTab, activeNode]);
+    refreshAll();
+  }, [refreshAll]);
 
-  const loadData = async () => {
-    try {
-      let data: BusinessItem[] = [];
-      if (activeTab === 'pending') {
-        data = await approvalService.getPendingBusiness();
-      } else if (activeTab === 'completed') {
-        data = await approvalService.getCompletedBusiness();
-      } else if (activeTab === 'returned') {
-        const all = await approvalService.getAllBusiness();
-        data = all.filter(b => b.status === 'returned' || b.status === 'rejected');
-      } else {
-        data = await approvalService.getAllBusiness();
-      }
+  const displayList = useMemo(() => {
+    let data: BusinessItem[] = [];
 
-      if (activeNode !== 'all') {
-        data = data.filter(b => b.currentNode === activeNode);
-      }
-
-      setBusinessList(data);
-    } catch (error) {
-      console.error('[ApprovalPage] 加载审批数据失败', error);
+    switch (activeTab) {
+      case 'pending':
+        data = pendingBusiness;
+        break;
+      case 'completed':
+        data = completedBusiness;
+        break;
+      case 'returned':
+        data = allBusiness.filter(b => b.status === 'returned' || b.status === 'rejected');
+        break;
+      default:
+        data = allBusiness;
     }
-  };
 
-  const getStats = () => {
-    const pending = businessList.filter(b => b.status === 'pending').length;
-    const completed = businessList.filter(b => b.status === 'approved').length;
-    const returned = businessList.filter(b => b.status === 'returned').length;
-    const rejected = businessList.filter(b => b.status === 'rejected').length;
+    if (activeNode !== 'all') {
+      data = data.filter(b => b.currentNode === activeNode);
+    }
+
+    return data;
+  }, [activeTab, activeNode, allBusiness, pendingBusiness, completedBusiness]);
+
+  const stats = useMemo(() => {
+    const pending = allBusiness.filter(b => b.status === 'pending').length;
+    const completed = allBusiness.filter(b => b.status === 'approved').length;
+    const returned = allBusiness.filter(b => b.status === 'returned').length;
+    const rejected = allBusiness.filter(b => b.status === 'rejected').length;
     return { pending, completed, returned, rejected };
-  };
-
-  const handleCardClick = (business: BusinessItem) => {
-    setSelectedBusiness(business);
-    Taro.navigateTo({ url: '/pages/approval-detail/index?id=' + business.id });
-  };
-
-  const stats = getStats();
-  const totalStats = {
-    pending: businessList.filter(b => b.status === 'pending').length
-  };
+  }, [allBusiness]);
 
   const getTabCount = (key: string) => {
     switch (key) {
-      case 'pending': return totalStats.pending;
-      case 'all': return businessList.length;
+      case 'pending': return stats.pending;
+      case 'all': return allBusiness.length;
       case 'completed': return stats.completed;
       case 'returned': return stats.returned + stats.rejected;
       default: return 0;
     }
+  };
+
+  const handleCardClick = (business: BusinessItem) => {
+    Taro.navigateTo({ url: '/pages/approval-detail/index?id=' + business.id });
   };
 
   return (
@@ -138,9 +133,9 @@ const ApprovalPage: React.FC = () => {
             </View>
           )}
 
-          {businessList.length > 0 ? (
+          {displayList.length > 0 ? (
             <View className={styles.listSection}>
-              {businessList.map(business => (
+              {displayList.map(business => (
                 <ApprovalNodeCard
                   key={business.id}
                   business={business}

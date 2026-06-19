@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { useDidShow, useDidHide } from '@tarojs/taro';
 import { QueueProvider } from './hooks/useQueueStore';
+import { ApprovalProvider } from './hooks/useApprovalStore';
+import { RegistryProvider } from './hooks/useRegistryStore';
 import './app.scss';
 
 function App(props: { children: React.ReactNode }) {
@@ -18,7 +20,11 @@ function App(props: { children: React.ReactNode }) {
 
   return (
     <QueueProvider>
-      {props.children}
+      <ApprovalProvider>
+        <RegistryProvider>
+          {props.children}
+        </RegistryProvider>
+      </ApprovalProvider>
     </QueueProvider>
   );
 }

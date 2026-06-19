@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Button, Input, Textarea } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
-import { registryService } from '@/services/registryService';
+import { useRegistryStore } from '@/hooks/useRegistryStore';
 import { CertificateRecord, ReceiveType } from '@/types/registry';
 import StatusBadge from '@/components/StatusBadge';
 import styles from './index.module.scss';
@@ -15,13 +15,19 @@ const receiveTypes = [
 
 const CertificateDetailPage: React.FC = () => {
   const router = useRouter();
+  const { getCertificateById, receiveCertificate, refreshAll } = useRegistryStore();
   const [certificate, setCertificate] = useState<CertificateRecord | null>(null);
   const [receiveType, setReceiveType] = useState<ReceiveType>('self');
   const [receiverName, setReceiverName] = useState('');
   const [receiverIdCard, setReceiverIdCard] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
-  const [courierAddress, setCourierAddress] = useState('');
+  const [agentName, setAgentName] = useState('');
+  const [agentIdCard, setAgentIdCard] = useState('');
+  const [courierCompany, setCourierCompany] = useState('');
+  const [courierNo, setCourierNo] = useState('');
+  const [receiverAddress, setReceiverAddress] = useState('');
   const [remark, setRemark] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const id = router.params.id;
@@ -32,7 +38,7 @@ const CertificateDetailPage: React.FC = () => {
 
   const loadCertificate = async (id: string) => {
     try {
-      const data = await registryService.getCertificateById(id);
+      const data = await getCertificateById(id);
       setCertificate(data || null);
       if (data?.ownerName) {
         setReceiverName(data.ownerName);
@@ -67,25 +73,49 @@ const CertificateDetailPage: React.FC = () => {
       Taro.showToast({ title: '请输入联系电话', icon: 'none' });
       return;
     }
-    if (receiveType === 'mail' && !courierAddress.trim()) {
-      Taro.showToast({ title: '请输入邮寄地址', icon: 'none' });
-      return;
+    if (receiveType === 'agent') {
+      if (!agentName.trim()) {
+        Taro.showToast({ title: '请输入受托人姓名', icon: 'none' });
+        return;
+      }
+      if (!agentIdCard.trim()) {
+        Taro.showToast({ title: '请输入受托人身份证号', icon: 'none' });
+        return;
+      }
+    }
+    if (receiveType === 'mail') {
+      if (!receiverAddress.trim()) {
+        Taro.showToast({ title: '请输入邮寄地址', icon: 'none' });
+        return;
+      }
     }
 
+    setLoading(true);
     try {
-      await registryService.receiveCertificate(certificate.id, {
+      const result = await receiveCertificate(certificate.id, {
         receiveType,
         receiverName,
         receiverIdCard,
         receiverPhone,
-        courierAddress,
+        agentName: receiveType === 'agent' ? agentName : undefined,
+        agentIdCard: receiveType === 'agent' ? agentIdCard : undefined,
+        courierCompany: receiveType === 'mail' ? courierCompany || '顺丰速运' : undefined,
+        courierNo: receiveType === 'mail' ? courierNo || `SF${Date.now()}` : undefined,
+        receiverAddress: receiveType === 'mail' ? receiverAddress : undefined,
         remark
       });
-      Taro.showToast({ title: '登记成功', icon: 'success' });
-      setTimeout(() => Taro.navigateBack(), 1000);
+
+      if (result) {
+        setCertificate(result);
+        Taro.showToast({ title: '登记成功', icon: 'success' });
+      } else {
+        Taro.showToast({ title: '登记失败', icon: 'none' });
+      }
     } catch (error) {
       console.error('[CertificateDetail] 领取登记失败', error);
       Taro.showToast({ title: '登记失败', icon: 'none' });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -137,25 +167,65 @@ const CertificateDetailPage: React.FC = () => {
             <Text className={styles.infoValue}>{certificate.readyDate}</Text>
           </View>
         )}
-        {isReceived && certificate.receiveDate && (
-          <View className={styles.infoRow}>
-            <Text className={styles.infoLabel}>领取日期</Text>
-            <Text className={styles.infoValue}>{certificate.receiveDate}</Text>
-          </View>
-        )}
-        {isReceived && certificate.receiveType && (
+      </View>
+
+      {isReceived && (
+        <View className={styles.card}>
+          <Text className={styles.sectionTitle}>✅ 领取信息</Text>
           <View className={styles.infoRow}>
             <Text className={styles.infoLabel}>领取方式</Text>
             <Text className={styles.infoValue}>{certificate.receiveTypeName}</Text>
           </View>
-        )}
-        {isReceived && certificate.courierNo && (
           <View className={styles.infoRow}>
-            <Text className={styles.infoLabel}>快递单号</Text>
-            <Text className={styles.infoValue}>{certificate.courierNo}</Text>
+            <Text className={styles.infoLabel}>领取日期</Text>
+            <Text className={styles.infoValue}>{certificate.receiveDate}</Text>
           </View>
-        )}
-      </View>
+          <View className={styles.infoRow}>
+            <Text className={styles.infoLabel}>领取人</Text>
+            <Text className={styles.infoValue}>{certificate.receiverName}</Text>
+          </View>
+          <View className={styles.infoRow}>
+            <Text className={styles.infoLabel}>身份证号</Text>
+            <Text className={styles.infoValue}>{certificate.receiverIdCard}</Text>
+          </View>
+          {certificate.receiverPhone && (
+            <View className={styles.infoRow}>
+              <Text className={styles.infoLabel}>联系电话</Text>
+              <Text className={styles.infoValue}>{certificate.receiverPhone}</Text>
+            </View>
+          )}
+          {certificate.agentName && (
+            <View className={styles.infoRow}>
+              <Text className={styles.infoLabel}>受托人</Text>
+              <Text className={styles.infoValue}>{certificate.agentName}</Text>
+            </View>
+          )}
+          {certificate.courierNo && (
+            <>
+              <View className={styles.infoRow}>
+                <Text className={styles.infoLabel}>快递公司</Text>
+                <Text className={styles.infoValue}>{certificate.courierCompany || '顺丰速运'}</Text>
+              </View>
+              <View className={styles.infoRow}>
+                <Text className={styles.infoLabel}>快递单号</Text>
+                <Text className={styles.infoValue}>{certificate.courierNo}</Text>
+              </View>
+              {certificate.receiverAddress && (
+                <View className={styles.infoRow}>
+                  <Text className={styles.infoLabel}>邮寄地址</Text>
+                  <Text className={styles.infoValue}>{certificate.receiverAddress}</Text>
+                </View>
+              )}
+            </>
+          )}
+          {certificate.remark && (
+            <View className={styles.infoRow}>
+              <Text className={styles.infoLabel}>备注</Text>
+              <Text className={styles.infoValue}>{certificate.remark}</Text>
+            </View>
+          )}
+        </View>
+      )}
 
       {certificate.status === 'ready' && (
         <>
@@ -212,16 +282,41 @@ const CertificateDetailPage: React.FC = () => {
               />
             </View>
 
+            {receiveType === 'agent' && (
+              <>
+                <View className={styles.formItem}>
+                  <Text className={styles.formLabel}>受托人姓名 *</Text>
+                  <Input
+                    className={styles.formInput}
+                    placeholder="请输入受托人姓名"
+                    value={agentName}
+                    onInput={(e) => setAgentName(e.detail.value)}
+                  />
+                </View>
+                <View className={styles.formItem}>
+                  <Text className={styles.formLabel}>受托人身份证 *</Text>
+                  <Input
+                    className={styles.formInput}
+                    placeholder="请输入受托人身份证号"
+                    value={agentIdCard}
+                    onInput={(e) => setAgentIdCard(e.detail.value)}
+                  />
+                </View>
+              </>
+            )}
+
             {receiveType === 'mail' && (
-              <View className={styles.formItem}>
-                <Text className={styles.formLabel}>邮寄地址 *</Text>
-                <Textarea
-                  className={styles.formTextarea}
-                  placeholder="请输入详细邮寄地址"
-                  value={courierAddress}
-                  onInput={(e) => setCourierAddress(e.detail.value)}
-                />
-              </View>
+              <>
+                <View className={styles.formItem}>
+                  <Text className={styles.formLabel}>邮寄地址 *</Text>
+                  <Textarea
+                    className={styles.formTextarea}
+                    placeholder="请输入详细邮寄地址"
+                    value={receiverAddress}
+                    onInput={(e) => setReceiverAddress(e.detail.value)}
+                  />
+                </View>
+              </>
             )}
 
             <View className={styles.formItem}>
@@ -239,7 +334,7 @@ const CertificateDetailPage: React.FC = () => {
             <Button className={classnames(styles.btn, styles.btnSecondary)} onClick={() => Taro.navigateBack()}>
               取消
             </Button>
-            <Button className={classnames(styles.btn, styles.btnPrimary)} onClick={handleSubmit}>
+            <Button className={classnames(styles.btn, styles.btnPrimary)} loading={loading} onClick={handleSubmit}>
               确认登记领取
             </Button>
           </View>

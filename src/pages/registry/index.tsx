@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, Button, Input, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
-import { registryService } from '@/services/registryService';
+import { useRegistryStore } from '@/hooks/useRegistryStore';
 import { CertificateRecord } from '@/types/registry';
 import StatusBadge from '@/components/StatusBadge';
 import styles from './index.module.scss';
@@ -14,46 +14,60 @@ const tabs = [
 ];
 
 const RegistryPage: React.FC = () => {
+  const {
+    allCertificates,
+    readyCertificates,
+    pendingCertificates,
+    receivedCertificates,
+    loading,
+    refreshAll,
+    searchCertificates
+  } = useRegistryStore();
+
   const [activeTab, setActiveTab] = useState('ready');
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
-  const [allCertificates, setAllCertificates] = useState<CertificateRecord[]>([]);
+  const [searchResults, setSearchResults] = useState<CertificateRecord[] | null>(null);
+
+  useDidShow(() => {
+    refreshAll();
+  });
 
   useEffect(() => {
-    loadData();
-  }, [activeTab]);
+    refreshAll();
+  }, [refreshAll]);
 
-  const loadData = async () => {
-    try {
-      let data: CertificateRecord[] = [];
-      if (activeTab === 'ready') {
-        data = await registryService.getReadyCertificates();
-      } else if (activeTab === 'pending') {
-        data = await registryService.getPendingCertificates();
-      } else if (activeTab === 'received') {
-        data = await registryService.getReceivedCertificates();
-      }
-      setCertificates(data);
-      setAllCertificates(data);
-    } catch (error) {
-      console.error('[RegistryPage] 加载证书数据失败', error);
-    }
-  };
-
-  const handleSearch = async () => {
-    if (!searchKeyword.trim()) {
-      setCertificates(allCertificates);
-      return;
-    }
-    try {
-      const results = await registryService.searchCertificates(searchKeyword);
-      const filtered = results.filter(r => {
+  const displayCertificates = useMemo(() => {
+    if (searchResults !== null) {
+      return searchResults.filter(r => {
         if (activeTab === 'ready') return r.status === 'ready';
         if (activeTab === 'pending') return r.status === 'pending';
         if (activeTab === 'received') return r.status === 'received' || r.status === 'mailed';
         return true;
       });
-      setCertificates(filtered);
+    }
+
+    switch (activeTab) {
+      case 'ready': return readyCertificates;
+      case 'pending': return pendingCertificates;
+      case 'received': return receivedCertificates;
+      default: return allCertificates;
+    }
+  }, [activeTab, searchResults, allCertificates, readyCertificates, pendingCertificates, receivedCertificates]);
+
+  const stats = useMemo(() => ({
+    ready: readyCertificates.length,
+    pending: pendingCertificates.length,
+    received: receivedCertificates.length
+  }), [readyCertificates, pendingCertificates, receivedCertificates]);
+
+  const handleSearch = async () => {
+    if (!searchKeyword.trim()) {
+      setSearchResults(null);
+      return;
+    }
+    try {
+      const results = await searchCertificates(searchKeyword);
+      setSearchResults(results);
     } catch (error) {
       console.error('[RegistryPage] 搜索失败', error);
     }
@@ -76,29 +90,6 @@ const RegistryPage: React.FC = () => {
   const handleCardClick = (cert: CertificateRecord) => {
     Taro.navigateTo({ url: '/pages/certificate-detail/index?id=' + cert.id });
   };
-
-  const getStats = async () => {
-    try {
-      const [ready, pending, received] = await Promise.all([
-        registryService.getReadyCertificates(),
-        registryService.getPendingCertificates(),
-        registryService.getReceivedCertificates()
-      ]);
-      return {
-        ready: ready.length,
-        pending: pending.length,
-        received: received.length
-      };
-    } catch {
-      return { ready: 0, pending: 0, received: 0 };
-    }
-  };
-
-  const [stats, setStats] = useState({ ready: 0, pending: 0, received: 0 });
-
-  useEffect(() => {
-    getStats().then(setStats);
-  }, []);
 
   return (
     <View className={styles.page}>
@@ -137,7 +128,7 @@ const RegistryPage: React.FC = () => {
           <View
             key={tab.key}
             className={classnames(styles.tabItem, activeTab === tab.key && styles.tabItemActive)}
-            onClick={() => setActiveTab(tab.key)}
+            onClick={() => { setActiveTab(tab.key); setSearchResults(null); }}
           >
             <Text>{tab.name}</Text>
           </View>
@@ -146,8 +137,8 @@ const RegistryPage: React.FC = () => {
 
       <ScrollView scrollY>
         <View className={styles.content}>
-          {certificates.length > 0 ? (
-            certificates.map(cert => (
+          {displayCertificates.length > 0 ? (
+            displayCertificates.map(cert => (
               <View
                 key={cert.id}
                 className={styles.certificateCard}
@@ -184,6 +175,7 @@ const RegistryPage: React.FC = () => {
                   {cert.status === 'ready' && (
                     <Button
                       className={classnames(styles.actionBtn, styles.actionBtnPrimary)}
+                      loading={loading}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleReceive(cert);
